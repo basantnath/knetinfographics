@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ranking Infographic Maker (standalone)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,500;0,800;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f4f1;--card:#fff;--tx:#1d1d1f;--mu:#6b6b70;--bd:#e2dfda;--ac:#8b1111;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161617;--card:#232325;--tx:#f2f2f3;--mu:#9a9aa0;--bd:#38383b}}
+:root[data-theme="dark"]{--bg:#161617;--card:#232325;--tx:#f2f2f3;--mu:#9a9aa0;--bd:#38383b}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 "Inter Tight",system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
+@media(min-width:860px){.wrap{grid-template-columns:minmax(0,420px) 1fr;align-items:start}.prev{position:sticky;top:16px}}
+h1{font-size:20px;margin:0 0 2px}p.s{margin:0 0 12px;color:var(--mu);font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.prev canvas{width:100%;height:auto;display:block;border-radius:10px}
+label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
+input[type=text],select{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+input[type=color]{width:100%;height:38px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);padding:2px}
+input[type=range]{width:100%}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{border:1px solid var(--bd);border-radius:10px;padding:10px;margin-top:10px;display:grid;grid-template-columns:44px 1fr 90px 28px;gap:8px;align-items:center}
+.row .sub{grid-column:2/4}
+.av{width:44px;height:44px;border-radius:50%;background:var(--bg) center/cover;cursor:pointer;position:relative;overflow:hidden}
+.av span{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;color:var(--mu)}
+button{font:inherit;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:9px;padding:9px 12px;cursor:pointer}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:800;width:100%;padding:13px;font-size:16px}
+.x{padding:2px;height:28px;width:28px;line-height:1}
+.bar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+h2{font-size:14px;margin:16px 0 0}
+#msg{font-size:12px;color:var(--mu);margin-top:8px;min-height:16px}
+</style></head><body>
+<div class="wrap">
+<div class="prev card"><canvas id="cv" width="1080" height="1350"></canvas>
+<div style="margin-top:12px" class="g2"><div><label style="margin-top:0">Export size</label><select id="scale"><option value="2" selected>4K · 2160×2700</option><option value="3">Ultra · 3240×4050</option><option value="1">Standard · 1080×1350</option></select></div><div style="align-self:end"><button class="p" id="dl">Download PNG</button></div></div>
+<div id="msg"></div></div>
+
+<div class="card">
+<h1>Ranking Infographic Maker</h1><p class="s">Edit the fields, swap photos, download in 4K. Enter your own verified figures for any topic.</p>
+<label>50 ready-made topics (researched data)</label>
+<div class="bar" style="margin-top:0"><button id="tprev">‹</button><select id="topic" style="flex:1"></select><button id="tnext">›</button></div>
+<label>Live data from Wikidata (free, no key)</label><div class="bar" style="margin-top:0"><select id="live" style="flex:1;min-width:160px"></select><button id="livego">Fetch</button></div>
+<div id="aimsg" style="font-size:12px;color:var(--mu);margin-top:6px">Wikidata is crowd-sourced (CC0). Check figures before posting.</div>
+<label>Generate any topic with Gemini</label>
+<input type="password" id="gkey" placeholder="Paste your Gemini API key (saved only in this browser)" autocomplete="off">
+<div class="bar" style="margin-top:8px"><input type="text" id="gtopic" placeholder="e.g. Top 3 longest rivers in Asia" style="flex:1;min-width:160px"><button id="ggo">Generate</button></div>
+<div id="gmsg" style="font-size:12px;color:var(--mu);margin-top:6px">Uses Google Search grounding when available. Still verify figures.</div>
+<details style="margin-top:8px"><summary style="font-size:12px;color:var(--mu);cursor:pointer">Custom SPARQL query</summary><label>Return ?l (name), ?v (number), optional ?s (detail)</label><textarea id="sq" rows="5" style="width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:12px monospace"></textarea><div class="g2"><input type="text" id="sunit" placeholder="Unit, e.g. km"><input type="text" id="sdiv" placeholder="Divide by, e.g. 1000"></div><button id="sgo" style="margin-top:8px">Run query</button></details>
+<div class="bar"><button id="ex">Load example</button><button id="blank">Start blank</button></div>
+<input type="text" id="src" hidden>
+<label>Post caption (hook + hashtags)</label><textarea id="cap" rows="4" style="width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:13px/1.4 inherit"></textarea><div class="bar"><button id="cpy">Copy caption</button><span id="capmsg" style="font-size:12px;color:var(--mu);align-self:center"></span></div>
+
+<label>Handle</label><input type="text" id="handle">
+<label>Title</label><input type="text" id="title">
+<label>Subtitle</label><input type="text" id="sub">
+<div class="g2"><div><label>Value label</label><input type="text" id="vlabel"></div><div><label>Accent colour</label><input type="color" id="accent"></div></div>
+<label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="ring"> Show ring around row photos</label>
+<h2>Rows</h2><div id="rows"></div>
+<div class="bar"><button id="add">+ Add row</button><button id="sort">Sort by value ↓</button></div>
+<h2>Background photo</h2>
+<div class="bar"><button id="bgbtn">Upload photo</button><button id="bgclear">Remove</button></div>
+<label>Vertical position</label><input type="range" id="bgy" min="0" max="100" value="50">
+<label>Zoom</label><input type="range" id="bgz" min="100" max="250" value="100">
+<label>Fade strength (less = photo shows more)</label><input type="range" id="fs" min="0" max="100" value="100">
+<label>Fade depth (how far the fade reaches)</label><input type="range" id="fl" min="80" max="800" value="300">
+<label>Fade blur (soft focus, like the reference)</label><input type="range" id="bl" min="0" max="30" value="10">
+<label>Photo start (left = extend up, right = shorter)</label><input type="range" id="ext" min="-400" max="300" value="0">
+<input type="file" id="f" accept="image/*" hidden>
+</div></div>
+
+<script>
+const W=1080,H=1350;
+const cv=document.getElementById('cv'),$=id=>document.getElementById(id);
+const imgs=new Map();
+let uid=0;
+const S={handle:'@khabarr.net',title:'Leading the Rhinos',sub:'Nepal’s 3 Most Successful Coaches',vlabel:'win percentage',accent:'#8b1111',bgy:50,bgz:100,fs:100,fl:300,bl:10,ext:0,bg:null,src:'',rows:[]};
+const row=(n,s,v,l)=>({id:++uid,name:n,sub:s,val:v,label:l||''});
+function example(){Object.assign(S,{handle:'@khabarr.net',title:'Leading the Rhinos',sub:'Nepal’s 3 Most Successful Coaches',vlabel:'win percentage',accent:'#8b1111'});S.rows=[row('Stuart Law','2025–2026','60.7%'),row('Dav Whatmore','2020–2021','57.1%'),row('Monty Desai','2023–2025','54.4%')];}
+function blank(){Object.assign(S,{handle:'@khabarr.net',title:'Your Title Here',sub:'Top 3 of something',vlabel:'label'});S.rows=[row('Name one','2020–2021','90%'),row('Name two','2021–2022','80%'),row('Name three','2022–2023','70%')];}
+example();
+
+function loadImg(file,cb){const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>cb(i);i.src=r.result};r.readAsDataURL(file)}
+
+function cover(ctx,img,x,y,w,h,zoom,py){const z=Math.max(w/img.width,h/img.height)*zoom;const iw=img.width*z,ih=img.height*z;const ox=x+(w-iw)/2,oy=y+(h-ih)*py;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(img,ox,oy,iw,ih);ctx.restore()}
+
+function draw(c,k){
+  const ctx=c.getContext('2d');c.width=W*k;c.height=H*k;ctx.setTransform(k,0,0,k,0,0);
+  ctx.imageSmoothingQuality='high';
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  const n=Math.max(1,S.rows.length),pitch=n<=3?172:Math.max(96,172*3/n*1.0),y0=n<=3?322:300,rEnd=y0+(n-1)*pitch+70;
+  const FF='"Inter Tight",system-ui,sans-serif';
+  const ls=v=>{if('letterSpacing' in ctx)ctx.letterSpacing=v+'px'};
+  // photo
+  const pt=Math.max(0,Math.min(rEnd-30+S.ext,H-120));
+  if(S.bg){
+  const ez=t=>t*t*(3-2*t);
+  const mask=(oc,y0,len,rev)=>{const g=oc.createLinearGradient(0,y0,0,y0+len);for(let i=0;i<=14;i++){const t=i/14,e=ez(t);g.addColorStop(t,'rgba(0,0,0,'+(rev?1-e:e)+')')}oc.globalCompositeOperation='destination-in';oc.fillStyle=g;oc.fillRect(-100,y0,W+200,H-y0+100)};
+  const layer=(blur,fn)=>{const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const oc=o.getContext('2d');oc.setTransform(k,0,0,k,0,0);oc.imageSmoothingQuality='high';const m=blur>0?blur*3:0;if(m&&'filter' in oc)oc.filter='blur('+blur+'px)';cover(oc,S.bg,-m,pt,W+2*m,H-pt,S.bgz/100,S.bgy/100);oc.filter='none';fn(oc);ctx.drawImage(o,0,0,W,H)};
+  layer(0,oc=>mask(oc,pt,S.fl*.6,false));
+  if(S.bl>0&&'filter' in ctx)layer(S.bl,oc=>{mask(oc,pt,S.fl*.5,false);mask(oc,pt,S.fl*1.1,true)});
+  const a=S.fs/100,g=ctx.createLinearGradient(0,pt,0,pt+S.fl);for(let i=0;i<=14;i++){const t=i/14;g.addColorStop(t,'rgba(255,255,255,'+(a*(1-ez(t)))+')')}
+  ctx.fillStyle=g;ctx.fillRect(0,pt,W,S.fl);}
+  ctx.textBaseline='alphabetic';ctx.textAlign='center';
+  ctx.fillStyle='#555';ctx.font='500 22px '+FF;ls(0);ctx.fillText(S.handle,W/2,112);
+  let ts=66;ctx.fillStyle=S.accent;ls(-2.2);ctx.font='800 '+ts+'px '+FF;while(ctx.measureText(S.title).width>860&&ts>30){ts-=2;ctx.font='800 '+ts+'px '+FF}ctx.fillText(S.title,W/2,178);
+  ctx.fillStyle='#555';ctx.font='500 26px '+FF;ls(0);ctx.fillText(S.sub,W/2,234);
+  const L=198,R=882,r=n<=3?62:Math.min(62,pitch*.36);
+  S.rows.forEach((o,i)=>{
+    const cy=y0+i*pitch,cx=L+r;
+    ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.closePath();ctx.clip();
+    const im=imgs.get(o.id);
+    if(im)cover(ctx,im,cx-r,cy-r,2*r,2*r,1,.3);else{ctx.fillStyle='#d9d6d2';ctx.fillRect(cx-r,cy-r,2*r,2*r);ctx.fillStyle='#8a8782';ctx.font='800 '+r*.8+'px '+FF;ctx.textAlign='center';ls(0);ctx.fillText((o.name||'?').trim().charAt(0).toUpperCase(),cx,cy+r*.28)}
+    ctx.restore();
+    if(S.ring){ctx.beginPath();ctx.arc(cx,cy,r-1.5,0,7);ctx.lineWidth=3;ctx.strokeStyle=S.accent;ctx.stroke();}
+    const tx=L+2*r+32;ctx.textAlign='left';
+    ctx.fillStyle=S.accent;ctx.font='800 '+(n<=3?40:36)+'px '+FF;ls(-1.2);ctx.fillText(o.name,tx,cy+8);
+    ctx.fillStyle='#5a5a5f';ctx.font='italic 400 '+(n<=3?28:24)+'px '+FF;ls(0);ctx.fillText(o.sub,tx,cy+43);
+    ctx.textAlign='right';ctx.fillStyle=S.accent;ctx.font='800 '+(n<=3?55:48)+'px '+FF;ls(-1.8);ctx.fillText(o.val,R,cy+11);
+    const lb=o.label||S.vlabel;ctx.fillStyle='#5a5a5f';ctx.font='italic 400 21px '+FF;ls(0);ctx.fillText(lb,R,cy+42);
+    ctx.save();ctx.setLineDash([2,4]);ctx.lineWidth=1.5;ctx.strokeStyle=S.accent;ctx.globalAlpha=.7;ctx.beginPath();ctx.moveTo(L,cy+r-2);ctx.lineTo(R,cy+r-2);ctx.stroke();ctx.restore();
+  });
+  if(false&&S.src){ctx.textAlign='left';ctx.font='500 20px '+FF;ls(0);ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=6;ctx.fillStyle=S.bg?'#fff':'#777';ctx.fillText(S.src,40,H-36);ctx.shadowBlur=0}
+  ls(0);
+}
+const render=()=>draw(cv,1);
+
+function build(){
+  const box=$('rows');box.innerHTML='';
+  S.rows.forEach((o,i)=>{
+    const d=document.createElement('div');d.className='row';
+    const av=document.createElement('div');av.className='av';av.title='Upload photo';
+    const im=imgs.get(o.id);if(im)av.style.backgroundImage='url('+im.src+')';else{av.innerHTML='<span>photo</span>'}
+    av.onclick=()=>pick(f=>loadImg(f,i2=>{imgs.set(o.id,i2);build();render()}));
+    const nm=inp(o.name,'Name',v=>o.name=v),vl=inp(o.val,'Value',v=>o.val=v),sb=inp(o.sub,'Subtitle (e.g. years)',v=>o.sub=v);
+    sb.className='sub';
+    const x=document.createElement('button');x.className='x';x.textContent='×';x.onclick=()=>{S.rows.splice(i,1);build();render()};
+    d.append(av,nm,vl,x,sb);box.append(d);
+  });
+}
+function inp(v,ph,fn){const e=document.createElement('input');e.type='text';e.value=v;e.placeholder=ph;e.oninput=()=>{fn(e.value);render()};return e}
+function pick(cb){const f=$('f');f.value='';f.onchange=()=>f.files[0]&&cb(f.files[0]);f.click()}
+
+[['handle','handle'],['title','title'],['sub','sub'],['vlabel','vlabel'],['accent','accent'],['src','src']].forEach(([id,k])=>{$(id).oninput=e=>{S[k]=e.target.value;if(id==='accent')document.documentElement.style.setProperty('--ac',S.accent);render()}});
+$('bgy').oninput=e=>{S.bgy=+e.target.value;render()};['fs','fl','bl','ext'].forEach(k=>$(k).oninput=e=>{S[k]=+e.target.value;render()});$('ring').onchange=e=>{S.ring=e.target.checked;render()};$('bgz').oninput=e=>{S.bgz=+e.target.value;render()};
+$('bgbtn').onclick=()=>pick(f=>loadImg(f,i=>{S.bg=i;render()}));$('bgclear').onclick=()=>{S.bg=null;render()};
+$('add').onclick=()=>{if(S.rows.length<8){S.rows.push(row('New name','','0%'));build();render()}};
+$('sort').onclick=()=>{S.rows.sort((a,b)=>(parseFloat(String(b.val).replace(/[^0-9.\-]/g,''))||0)-(parseFloat(String(a.val).replace(/[^0-9.\-]/g,''))||0));build();render()};
+function sync(){['handle','title','sub','vlabel','accent','src'].forEach(k=>$(k).value=S[k]);$('bgy').value=S.bgy;$('bgz').value=S.bgz;build();render()}
+$('ex').onclick=()=>{example();S.src='';imgs.clear();sync()};$('blank').onclick=()=>{blank();S.src='';imgs.clear();sync()};
+const PRE={
+ nepal:{title:'Leading the Rhinos',sub:'Nepal’s 3 Most Successful Coaches',vlabel:'win percentage',src:'',rows:[['Stuart Law','2025–2026','60.7%'],['Dav Whatmore','2020–2021','57.1%'],['Monty Desai','2023–2025','54.4%']]},
+ wc:{title:'World Cup Goal Kings',sub:'All-time top scorers, men’s FIFA World Cup',vlabel:'goals',src:'Source: Reuters, ESPN · as of the end of the 2026 World Cup',rows:[['Kylian Mbappé','France · since 2018','22'],['Lionel Messi','Argentina · since 2006','21'],['Miroslav Klose','Germany · 2002–2014','16']]},
+ mtn:{title:'Roof of the World',sub:'The 3 highest mountains on Earth',vlabel:'metres above sea level',src:'Heights as commonly cited (Everest per 2020 Nepal–China survey)',rows:[['Mount Everest','Nepal–China border','8,849 m'],['K2','Pakistan–China border','8,611 m'],['Kangchenjunga','Nepal–India border','8,586 m']]}
+};
+$('topic').onchange=e=>{const p=PRE[e.target.value];if(!p)return;Object.assign(S,{title:p.title,sub:p.sub,vlabel:p.vlabel,src:p.src});S.rows=p.rows.map(r=>row(...r));imgs.clear();sync()};
+
+const Q=(cls,prop,extra='')=>`SELECT ?l ?v ?s WHERE{?i wdt:P31 wd:${cls}. ?i p:${prop}/psn:${prop}/wikibase:quantityAmount ?v. ?i rdfs:label ?l FILTER(lang(?l)="en") OPTIONAL{?i wdt:P17 ?c. ?c rdfs:label ?s FILTER(lang(?s)="en")}${extra}} ORDER BY DESC(?v) LIMIT 25`;
+const LIVE=[
+ {n:'Highest mountains',q:Q('Q8502','P2044'),div:1,unit:' m',t:'Roof of the World',st:'The 3 highest mountains on Earth',vl:'metres above sea level',src:'Source: Wikidata'},
+ {n:'Longest rivers',q:Q('Q4022','P2043'),div:1000,unit:' km',t:'Rivers of Record',st:'The 3 longest rivers on Earth',vl:'length',src:'Source: Wikidata'},
+ {n:'Tallest skyscrapers',q:Q('Q11303','P2048'),div:1,unit:' m',t:'Touching the Sky',st:'The 3 tallest skyscrapers',vl:'height',src:'Source: Wikidata'},
+ {n:'Largest lakes',q:Q('Q23397','P2046'),div:1e6,unit:' km²',t:'Giants of Water',st:'The 3 largest lakes by area',vl:'surface area',src:'Source: Wikidata'}
+];
+$('live').innerHTML='<option value="">Choose a ranking…</option>'+LIVE.map((o,i)=>`<option value="${i}">${o.n}</option>`).join('');
+async function runQ(q,div,unit,meta){
+  const m=$('aimsg');m.textContent='Fetching from Wikidata…';
+  try{
+    const r=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),{headers:{Accept:'application/sparql-results+json'}});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const rows=(await r.json()).results.bindings,seen=new Set(),out=[];
+    for(const b of rows){const l=b.l.value;if(seen.has(l)||/^Q\d+$/.test(l))continue;seen.add(l);const v=parseFloat(b.v.value)/div;out.push([l,b.s?b.s.value:'',(v>=100?Math.round(v):Math.round(v*10)/10).toLocaleString('en-US')+unit]);if(out.length>=3)break}
+    if(!out.length)throw new Error('No results');
+    if(meta)Object.assign(S,{title:meta.t,sub:meta.st,vlabel:meta.vl,src:meta.src+' · '+new Date().toLocaleDateString('en-GB',{month:'short',year:'numeric'})});
+    S.rows=out.map(r=>row(...r));imgs.clear();sync();m.textContent='Loaded. Wikidata is crowd-sourced, so verify before posting.';
+  }catch(e){m.textContent='Could not fetch: '+(e.message||e)+'. Wikidata may be busy; try again.'}
+}
+$('livego').onclick=()=>{const o=LIVE[$('live').value];if(o)runQ(o.q,o.div,o.unit,o)};
+$('sgo').onclick=()=>runQ($('sq').value,parseFloat($('sdiv').value)||1,$('sunit').value?' '+$('sunit').value.trim():'',null);
+$('sq').value=LIVE[0].q;
+
+try{$('gkey').value=localStorage.getItem('gk')||''}catch(e){}
+$('gkey').onchange=()=>{try{localStorage.setItem('gk',$('gkey').value.trim())}catch(e){}};
+$('ggo').onclick=async()=>{
+  const m=$('gmsg'),key=$('gkey').value.trim(),t=$('gtopic').value.trim();
+  if(!key){m.textContent='Paste your Gemini API key first.';return}
+  if(!t){m.textContent='Type a topic first.';return}
+  try{localStorage.setItem('gk',key)}catch(e){}
+  m.textContent='Asking Gemini…';
+  const q='Create data for a ranking infographic on: '+t+'. Use current, verifiable figures (search the web if you can) and only figures you are highly confident in. Return ONLY JSON, no markdown: {"title":"short punchy title (max 28 chars)","subtitle":"descriptive subtitle (max 48 chars)","valueLabel":"unit word(s)","source":"short source line incl. as-of date","rows":[{"name":"","sub":"short detail e.g. country or years","value":"formatted value"}]} with exactly 3 rows, highest first.';
+  const call=async tools=>{
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(Object.assign({contents:[{parts:[{text:q}]}]},tools?{tools:[{google_search:{}}]}:{generationConfig:{responseMimeType:'application/json'}}))});
+    const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+    return ((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+  };
+  try{
+    let tx;try{tx=await call(true)}catch(e){if(/key|permission|quota|429|403|400/i.test(e.message)&&!/search|tool|grounding/i.test(e.message))throw e;tx=await call(false)}
+    const a=tx.indexOf('{'),b=tx.lastIndexOf('}');if(a<0||b<a)throw new Error('No data in reply');
+    const d=JSON.parse(tx.slice(a,b+1));if(!Array.isArray(d.rows)||!d.rows.length)throw new Error('Unexpected reply');
+    Object.assign(S,{title:String(d.title||t),sub:String(d.subtitle||''),vlabel:String(d.valueLabel||''),src:String(d.source||'')+' · AI draft, verify'});
+    S.rows=d.rows.slice(0,8).map(r=>row(String(r.name||''),String(r.sub||''),String(r.value||'')));imgs.clear();sync();m.textContent='Loaded. Please verify every figure before posting.';
+  }catch(e){m.textContent='Could not generate: '+(e.message||e)}
+};
+
+const TOPICS=[{"g": "Nepal 🇳🇵", "t": "Nepal’s Giants", "st": "Nepal’s 4 highest peaks", "vl": "metres above sea level", "src": "Source: Britannica/Nepal Tourism · peaks shared with China/India", "rows": [["Mount Everest", "Nepal–China border", "8,849 m"], ["Kangchenjunga", "Nepal–India border", "8,586 m"], ["Lhotse", "Nepal–China border", "8,516 m"], ["Makalu", "Nepal–China border", "8,485 m"]], "cap": "Nepal shares 8 of the world’s 14 peaks above 8,000 m. Can you name them all? 🏔️\n\n#Nepal #Everest #Himalayas #VisitNepal"}, {"g": "Nepal 🇳🇵", "t": "Kings of Everest", "st": "Most Everest summits in history", "vl": "summits", "src": "Source: AP, Guinness World Records (May–Jun 2026); Reuters 2025 for Cool", "rows": [["Kami Rita Sherpa", "Nepal · 32nd summit, May 2026", "32"], ["Pasang Dawa Sherpa", "Nepal", "31"], ["Kenton Cool", "UK · most by a non-Sherpa", "19"]], "cap": "Two Nepali Sherpas are miles ahead of the entire world. Who’s your hero? 🇳🇵\n\n#Everest #Sherpa #KamiRita #Nepal"}, {"g": "Nepal 🇳🇵", "t": "Nepal’s Biggest Cities", "st": "Most populous cities, Census 2021", "vl": "residents", "src": "Source: Nepal Census 2021 (National Statistics Office)", "rows": [["Kathmandu", "Bagmati Province", "862,400"], ["Pokhara", "Gandaki Province", "513,504"], ["Bharatpur", "Bagmati Province", "369,268"]], "cap": "Pokhara nearly doubled in a decade. Which city will be #1 next? 🤔\n\n#Nepal #Kathmandu #Pokhara #Census2021"}, {"g": "Nepal 🇳🇵", "t": "Nepal’s Most Crowded", "st": "Most populous districts, Census 2021", "vl": "residents", "src": "Source: Nepal Census 2021", "rows": [["Kathmandu", "Bagmati Province", "2,041,587"], ["Morang", "Koshi Province", "1,148,156"], ["Rupandehi", "Lumbini Province", "1,121,957"]], "cap": "Kathmandu district has almost 1.8x Morang’s population. Which district are you from? 👇\n\n#Nepal #Kathmandu #Morang #Rupandehi"}, {"g": "Nepal 🇳🇵", "t": "Nepal’s Wild Giants", "st": "Largest national parks by area", "vl": "km²", "src": "Source: DNPWC Nepal (approx. areas)", "rows": [["Shey Phoksundo", "Dolpa", "3,555 km²"], ["Langtang", "Rasuwa · Nuwakot · Sindhupalchok", "1,710 km²"], ["Makalu Barun", "Sankhuwasabha · Solukhumbu", "1,500 km²"]], "cap": "Chitwan gets the fame, but the biggest park is way up in Dolpa. Been there? 🐅\n\n#Nepal #NationalPark #Dolpa #VisitNepal"}, {"g": "Nepal 🇳🇵", "t": "Nepal’s Run Machines", "st": "Most T20I runs for Nepal", "vl": "T20I runs", "src": "Source: The Kathmandu Post, Apr 2026", "rows": [["Dipendra Singh Airee", "96 matches", "2,180"], ["Kushal Bhurtel", "76 matches", "1,985"], ["Rohit Paudel", "80 matches", "1,720"], ["Aasif Sheikh", "72 matches", "1,710"]], "cap": "Who’s Nepal’s greatest T20I batter? Drop your pick 👇🏏\n\n#NepalCricket #Rhinos #Airee #T20I"}, {"g": "Nepal 🇳🇵", "t": "One Man Rules", "st": "Sandeep Lamichhane’s wickets for Nepal", "vl": "wickets", "src": "Source: The Kathmandu Post, Apr 2026", "rows": [["ODI wickets", "Sandeep Lamichhane", "137"], ["T20I wickets", "Sandeep Lamichhane", "136"]], "cap": "Nepal’s leading wicket-taker in BOTH formats. Is he Nepal’s greatest bowler ever? 🔥\n\n#Lamichhane #NepalCricket #Rhinos"}, {"g": "Nepal 🇳🇵", "t": "Leading the Rhinos", "st": "Nepal’s 3 Most Successful Coaches", "vl": "win percentage", "src": "Figures as in the original post (not independently verified)", "rows": [["Stuart Law", "2025–2026", "60.7%"], ["Dav Whatmore", "2020–2021", "57.1%"], ["Monty Desai", "2023–2025", "54.4%"]], "cap": "Who was the best coach for Nepal cricket? Law, Whatmore or Desai? 🏏\n\n#NepalCricket #Rhinos #StuartLaw"}, {"g": "Nepal 🇳🇵", "t": "Squeezed by Giants", "st": "Nepal vs its two neighbours", "vl": "people", "src": "Sources: UN WPP 2024 (approx.), Nepal Census 2021", "rows": [["India", "Southern neighbour", "~1.45 B"], ["China", "Northern neighbour", "~1.42 B"], ["Nepal", "Census 2021", "29.2 M"]], "cap": "India has ~50x Nepal’s population. Crazy to think about, right? 🤯\n\n#Nepal #India #China #Geography"}, {"g": "Nepal 🇳🇵", "t": "Asia’s Goal Kings", "st": "Most men’s international goals by an Asian", "vl": "goals", "src": "Source: UEFA, Squawka (2026)", "rows": [["Ali Daei", "Iran", "108"], ["Sunil Chhetri", "India · retired 2025", "95"], ["Mokhtar Dahari", "Malaysia", "89"]], "cap": "South Asia’s own Sunil Chhetri sits among the all-time greats. Legend or not? 🇮🇳⚽\n\n#Chhetri #Football #Asia #SouthAsia"}, {"g": "Sports", "t": "World Cup Goal Kings", "st": "All-time top scorers, men’s FIFA World Cup", "vl": "goals", "src": "Source: Reuters, ESPN · after the 2026 World Cup", "rows": [["Kylian Mbappé", "France · since 2018", "22"], ["Lionel Messi", "Argentina · since 2006", "21"], ["Miroslav Klose", "Germany · 2002–2014", "16"]], "cap": "Mbappé just passed Messi. GOAT debate again? Drop your pick 👇\n\n#WorldCup #Mbappe #Messi #Football"}, {"g": "Sports", "t": "Goals for Country", "st": "All-time men’s international goals", "vl": "goals", "src": "Source: UEFA.com (Nov 2026)", "rows": [["Cristiano Ronaldo", "Portugal", "146"], ["Lionel Messi", "Argentina", "126"], ["Ali Daei", "Iran", "108"], ["Sunil Chhetri", "India", "95"]], "cap": "Ronaldo retired at 146. Will anyone ever break this? 🤯\n\n#Ronaldo #Messi #Football #Records"}, {"g": "Sports", "t": "The Ballon d’Or Debate", "st": "Most Ballon d’Or awards", "vl": "awards", "src": "Source: France Football (through the 2025 award)", "rows": [["Lionel Messi", "Argentina", "8"], ["Cristiano Ronaldo", "Portugal", "5"], ["Platini · Cruyff · Van Basten", "3 each", "3"]], "cap": "Messi 8, Ronaldo 5. Does the number settle the GOAT debate? 🐐\n\n#BallonDor #Messi #Ronaldo #GOAT"}, {"g": "Sports", "t": "Kings of the World Cup", "st": "Most men’s World Cup titles by nation", "vl": "titles", "src": "Source: FIFA (through the 2026 World Cup)", "rows": [["Brazil", "Last: 2002", "5"], ["Germany", "Last: 2014", "4"], ["Italy", "Last: 2006", "4"], ["Argentina", "Last: 2022", "3"]], "cap": "Brazil’s 5 stars still lead. Who will catch them first? ⭐\n\n#WorldCup #Brazil #Germany #Football"}, {"g": "Sports", "t": "Cricket’s Crown Jewels", "st": "Most men’s Cricket World Cup titles", "vl": "titles", "src": "Source: ICC (through the 2023 World Cup)", "rows": [["Australia", "1987–2023", "6"], ["India", "1983, 2011", "2"], ["West Indies", "1975, 1979", "2"]], "cap": "Australia 6, India 2. Can India close the gap in 2027? 🏆\n\n#CWC #Cricket #Australia #India"}, {"g": "Sports", "t": "IPL’s Trophy Kings", "st": "Most IPL titles by franchise", "vl": "titles", "src": "Source: IPL records · after the 2026 season", "rows": [["Mumbai Indians", "2013–2020", "5"], ["Chennai Super Kings", "2010–2023", "5"], ["Kolkata Knight Riders", "2012, 2014, 2024", "3"], ["Royal Challengers Bengaluru", "2025, 2026", "2"]], "cap": "MI vs CSK: who is the real IPL king? And is RCB’s era here? 👑\n\n#IPL #MI #CSK #RCB"}, {"g": "Sports", "t": "The Century Club", "st": "Most international centuries (men)", "vl": "centuries", "src": "Source: ESPNcricinfo, Zee News (2026)", "rows": [["Sachin Tendulkar", "India", "100"], ["Virat Kohli", "India", "86"], ["Ricky Ponting", "Australia", "71"]], "cap": "Will Kohli reach 100? Vote below 👇🏏\n\n#Kohli #Tendulkar #Cricket #Records"}, {"g": "Sports", "t": "Chasing the Master", "st": "Most Test runs ever", "vl": "Test runs", "src": "Source: ICC; Geo Super (2026) for Root’s total", "rows": [["Sachin Tendulkar", "India", "15,921"], ["Joe Root", "England · active", "14,278"], ["Ricky Ponting", "Australia", "13,378"]], "cap": "Root is closing in on Tendulkar. Will he break the record? 🏏\n\n#Root #Tendulkar #TestCricket"}, {"g": "Sports", "t": "ODI Run Kings", "st": "Most ODI runs", "vl": "ODI runs", "src": "Source: ESPNcricinfo; Kohli’s exact total changes weekly", "rows": [["Sachin Tendulkar", "India", "18,426"], ["Virat Kohli", "India · active", "15,000+"], ["Kumar Sangakkara", "Sri Lanka", "14,234"]], "cap": "Kohli is the only active player in this list. Can he catch Sachin? 👀\n\n#Kohli #ODI #Cricket"}, {"g": "Sports", "t": "Wicket Wizards", "st": "Most Test wickets", "vl": "wickets", "src": "Source: ICC", "rows": [["Muttiah Muralitharan", "Sri Lanka", "800"], ["Shane Warne", "Australia", "708"], ["James Anderson", "England", "704"]], "cap": "Is Murali’s 800 the most unbreakable record in cricket? 🎯\n\n#Muralitharan #Warne #TestCricket"}, {"g": "Sports", "t": "Monster Innings", "st": "Highest individual Test scores", "vl": "runs", "src": "Source: ESPNcricinfo", "rows": [["Brian Lara", "West Indies · 2004", "400*"], ["Matthew Hayden", "Australia · 2003", "380"], ["Mahela Jayawardene", "Sri Lanka · 2006", "374"]], "cap": "400 not out. Will anyone ever beat it? 🤯\n\n#Lara #Cricket #Records"}, {"g": "Sports", "t": "ODI’s Biggest Scores", "st": "Highest individual ODI scores", "vl": "runs", "src": "Source: ESPNcricinfo", "rows": [["Rohit Sharma", "India · 2014", "264"], ["Martin Guptill", "New Zealand · 2015", "237*"], ["Virender Sehwag", "India · 2011", "219"]], "cap": "Hitman’s 264 is still the ODI record. Can anyone get 300? 🔥\n\n#RohitSharma #ODI #Cricket"}, {"g": "Sports", "t": "Pure Pace", "st": "Fastest recorded deliveries in cricket", "vl": "km/h", "src": "Source: ICC-recognised speed records", "rows": [["Shoaib Akhtar", "Pakistan · 2003", "161.3 km/h"], ["Brett Lee", "Australia · 2005", "161.1 km/h"], ["Shaun Tait", "Australia · 2010", "161.1 km/h"]], "cap": "Rawalpindi Express still rules. Who’s the fastest you’ve ever seen? ⚡\n\n#ShoaibAkhtar #Cricket #Fast"}, {"g": "Sports", "t": "Fastest on Earth", "st": "Fastest men’s 100 m (official)", "vl": "seconds", "src": "Source: World Athletics", "rows": [["Usain Bolt", "Jamaica · 2009", "9.58"], ["Tyson Gay", "USA · 2009", "9.69"], ["Yohan Blake", "Jamaica · 2012", "9.69"]], "cap": "Bolt’s 9.58 is from 2009. Will it ever fall? ⚡\n\n#Bolt #Athletics #Olympics"}, {"g": "Sports", "t": "Queens of Speed", "st": "Fastest women’s 100 m (official)", "vl": "seconds", "src": "Source: World Athletics", "rows": [["Florence Griffith-Joyner", "USA · 1988", "10.49"], ["Elaine Thompson-Herah", "Jamaica · 2021", "10.54"], ["Shelly-Ann Fraser-Pryce", "Jamaica · 2021", "10.60"]], "cap": "1988 and still untouched. Is Flo-Jo’s record clean? 🤔\n\n#FloJo #Athletics #Sprint"}, {"g": "Sports", "t": "Titles Machine", "st": "Most NBA championships by a player", "vl": "rings", "src": "Source: NBA", "rows": [["Bill Russell", "Celtics", "11"], ["Sam Jones", "Celtics", "10"], ["Tom Heinsohn · K.C. Jones", "Celtics", "8"]], "cap": "11 rings in 13 seasons. Unbeatable? 💍\n\n#NBA #BillRussell #Basketball"}, {"g": "Sports", "t": "Home Run Royalty", "st": "Most career MLB home runs", "vl": "home runs", "src": "Source: MLB", "rows": [["Barry Bonds", "Giants · Pirates", "762"], ["Hank Aaron", "Braves · Brewers", "755"], ["Babe Ruth", "Yankees · Red Sox · Braves", "714"]], "cap": "Bonds holds the record. Is it the real king? ⚾\n\n#MLB #Bonds #HankAaron"}, {"g": "Pop culture", "t": "Most Followed People", "st": "Instagram’s biggest personal accounts", "vl": "followers", "src": "Source: Social Blade via media reports · Oct 2026", "rows": [["Cristiano Ronaldo", "@cristiano", "679.8 M"], ["Lionel Messi", "@leomessi", "517.6 M"], ["Selena Gomez", "@selenagomez", "402.4 M"]], "cap": "Ronaldo has 160M more than Messi. Followers = fame? 📱\n\n#Instagram #Ronaldo #Messi"}, {"g": "Pop culture", "t": "The Box Office Race", "st": "All-time worldwide box office", "vl": "gross", "src": "Source: Business Today, Oct 2026 · totals change with re-releases", "rows": [["Avengers: Endgame", "2019 · after 2026 re-release", "$2.93 B"], ["Avatar", "2009", "$2.92 B"]], "cap": "Endgame just retook #1 from Avatar by a few million. Which film deserves it? 🎬\n\n#Avengers #Avatar #BoxOffice"}, {"g": "World", "t": "Roof of the World", "st": "The 3 highest mountains on Earth", "vl": "metres above sea level", "src": "Source: commonly cited heights (Everest per 2020 survey)", "rows": [["Mount Everest", "Nepal–China", "8,849 m"], ["K2", "Pakistan–China", "8,611 m"], ["Kangchenjunga", "Nepal–India", "8,586 m"]], "cap": "Two of the top 3 are partly in Nepal. Which have you seen? 🏔️\n\n#Everest #K2 #Mountains"}, {"g": "World", "t": "Beyond Asia’s Peaks", "st": "Highest mountains outside Asia", "vl": "metres above sea level", "src": "Source: commonly cited heights", "rows": [["Aconcagua", "Argentina", "6,961 m"], ["Denali", "USA (Alaska)", "6,190 m"], ["Kilimanjaro", "Tanzania", "5,895 m"]], "cap": "All shorter than Everest’s base camp… almost! Which would you climb? 🥾\n\n#Mountains #Aconcagua #Kilimanjaro"}, {"g": "World", "t": "Rivers of Record", "st": "The 3 longest rivers (commonly cited)", "vl": "kilometres", "src": "Lengths are disputed; commonly cited figures", "rows": [["Nile", "Northeast Africa", "6,650 km"], ["Amazon", "South America", "6,400 km"], ["Yangtze", "China", "6,300 km"]], "cap": "Nile or Amazon? Scientists still argue. Your vote? 🌊\n\n#Rivers #Nile #Amazon"}, {"g": "World", "t": "Touching the Sky", "st": "The 3 tallest buildings (completed)", "vl": "metres", "src": "Source: CTBUH · as of 2025", "rows": [["Burj Khalifa", "Dubai", "828 m"], ["Merdeka 118", "Kuala Lumpur", "679 m"], ["Shanghai Tower", "Shanghai", "632 m"]], "cap": "Would you go to the top floor? Burj Khalifa still rules 🏙️\n\n#BurjKhalifa #Architecture"}, {"g": "World", "t": "Giants of Water", "st": "Largest lakes by surface area", "vl": "km²", "src": "Source: commonly cited areas", "rows": [["Caspian Sea", "Central Asia", "371,000 km²"], ["Lake Superior", "USA–Canada", "82,100 km²"], ["Lake Victoria", "East Africa", "59,947 km²"]], "cap": "The Caspian is almost the size of Japan. Lake or sea? 🤔\n\n#Lakes #Geography"}, {"g": "World", "t": "Into the Deep", "st": "Deepest lakes on Earth", "vl": "metres", "src": "Source: commonly cited depths", "rows": [["Lake Baikal", "Russia", "1,642 m"], ["Lake Tanganyika", "East Africa", "1,470 m"], ["Caspian Sea", "Central Asia", "1,025 m"]], "cap": "Baikal holds about 20% of the world’s unfrozen fresh water 💧\n\n#Baikal #Lakes #Geography"}, {"g": "World", "t": "Deserts Reimagined", "st": "Largest deserts on Earth", "vl": "million km²", "src": "Source: commonly cited areas", "rows": [["Antarctic Desert", "Antarctica", "14.2 M km²"], ["Arctic Desert", "Arctic", "13.9 M km²"], ["Sahara", "North Africa", "9.2 M km²"]], "cap": "The biggest desert on Earth is ice. Mind blown? 🧊\n\n#Deserts #Antarctica #Sahara"}, {"g": "World", "t": "The Five Oceans", "st": "The 3 largest oceans", "vl": "million km²", "src": "Source: NOAA/commonly cited", "rows": [["Pacific Ocean", "", "165.25 M km²"], ["Atlantic Ocean", "", "106.46 M km²"], ["Indian Ocean", "", "70.56 M km²"]], "cap": "The Pacific is bigger than all land combined 🌊\n\n#Oceans #Geography"}, {"g": "World", "t": "Biggest Countries", "st": "Largest countries by total area", "vl": "million km²", "src": "Source: CIA World Factbook (area rankings vary by source)", "rows": [["Russia", "", "17.1 M km²"], ["Canada", "", "9.98 M km²"], ["United States", "", "9.83 M km²"], ["China", "", "9.60 M km²"]], "cap": "US or China for #3? Sources disagree. Your take? 🌍\n\n#Geography #Russia #Canada"}, {"g": "World", "t": "World’s Biggest Crowds", "st": "Most populous countries", "vl": "people", "src": "Source: UN World Population Prospects 2024 (approx.)", "rows": [["India", "", "~1.45 B"], ["China", "", "~1.42 B"], ["United States", "", "~345 M"]], "cap": "India overtook China in 2023. What next? 🌏\n\n#Population #India #China"}, {"g": "World", "t": "Spending on War", "st": "Highest military spending, 2024", "vl": "US$", "src": "Source: SIPRI (Apr 2025)", "rows": [["United States", "", "$997 B"], ["China", "est.", "$314 B"], ["Russia", "", "$149 B"]], "cap": "The US spends over 3x China’s estimated budget. Thoughts? 💣\n\n#Defense #SIPRI #Geopolitics"}, {"g": "World", "t": "Most Visited", "st": "Most-visited countries, 2024", "vl": "international arrivals", "src": "Source: UN Tourism (2025)", "rows": [["France", "", "100 M"], ["Spain", "", "93.8 M"], ["United States", "", "72.4 M"]], "cap": "Which is on your bucket list? ✈️\n\n#Travel #France #Spain"}, {"g": "World", "t": "Crowned Longest", "st": "Longest-reigning monarchs (verified)", "vl": "years", "src": "Source: Guinness/Britannica", "rows": [["Sobhuza II", "Eswatini (Swaziland)", "82 yrs"], ["Louis XIV", "France", "72 yrs"], ["Elizabeth II", "United Kingdom", "70 yrs"]], "cap": "82 years on the throne! Could you rule that long? 👑\n\n#History #Monarchy"}, {"g": "World", "t": "Faith by Numbers", "st": "Largest religions by followers, 2020", "vl": "followers", "src": "Source: Pew Research Center", "rows": [["Christianity", "", "2.3 B"], ["Islam", "", "2.0 B"], ["Hinduism", "", "1.2 B"]], "cap": "Fascinating figures. Which surprised you? 🌏\n\n#Religion #Pew #World"}, {"g": "World", "t": "Island Giants", "st": "Largest islands on Earth", "vl": "km²", "src": "Source: commonly cited areas", "rows": [["Greenland", "Denmark", "2.17 M km²"], ["New Guinea", "Indonesia · PNG", "786,000 km²"], ["Borneo", "Indonesia · Malaysia · Brunei", "748,000 km²"]], "cap": "Greenland is almost 9x the size of the UK 🏝️\n\n#Islands #Greenland"}, {"g": "World", "t": "Tiny Nations", "st": "The 3 smallest countries", "vl": "km²", "src": "Source: CIA World Factbook", "rows": [["Vatican City", "Europe", "0.49 km²"], ["Monaco", "Europe", "2.02 km²"], ["Nauru", "Pacific", "21 km²"]], "cap": "Vatican City is smaller than most airports. Would you visit? ✈️\n\n#Geography #Vatican #Monaco"}, {"g": "World", "t": "Cathedrals of Sport", "st": "Largest stadiums by capacity (approx.)", "vl": "capacity", "src": "Capacities are approximate and vary by source", "rows": [["Narendra Modi Stadium", "India · cricket", "132,000"], ["Rungrado 1st of May", "North Korea", "~114,000"], ["Michigan Stadium", "USA", "107,601"]], "cap": "The world’s biggest stadium is a cricket ground 🏟️\n\n#Stadium #Cricket #India"}, {"g": "World", "t": "Waterfall Wonders", "st": "The 3 highest waterfalls", "vl": "metres", "src": "Source: World Waterfall Database; heights vary by method", "rows": [["Angel Falls", "Venezuela", "979 m"], ["Tugela Falls", "South Africa", "948 m"], ["Tres Hermanas", "Peru", "914 m"]], "cap": "Angel Falls is almost 19x taller than Niagara 💦\n\n#Waterfalls #AngelFalls"}, {"g": "World", "t": "Gold Vaults", "st": "Largest official gold reserves", "vl": "tonnes", "src": "Source: World Gold Council (2025)", "rows": [["United States", "", "8,133 t"], ["Germany", "", "3,351 t"], ["Italy", "", "2,452 t"]], "cap": "Is gold still the ultimate safe haven? 🪙\n\n#Gold #Economy #Finance"}, {"g": "World", "t": "Black Gold", "st": "Largest proven oil reserves", "vl": "billion barrels", "src": "Source: OPEC/EIA estimates (approx.)", "rows": [["Venezuela", "", "~303 B"], ["Saudi Arabia", "", "~267 B"], ["Iran", "", "~209 B"]], "cap": "The country with the most oil isn’t Saudi Arabia 🛢️\n\n#Oil #Energy #Economy"}, {"g": "World", "t": "Speed of Nature", "st": "Fastest land animals", "vl": "km/h", "src": "Source: commonly cited top speeds", "rows": [["Cheetah", "Africa", "112 km/h"], ["Pronghorn", "North America", "88 km/h"], ["Springbok", "Southern Africa", "88 km/h"]], "cap": "Cheetahs reach 100 km/h in about 3 seconds 🐆\n\n#Animals #Cheetah #Wildlife"}];
+(function(){
+  const sel=$('topic');let html='<option value="">Choose a topic…</option>',cur='';
+  TOPICS.forEach((t,i)=>{if(t.g!==cur){if(cur)html+='</optgroup>';html+='<optgroup label="'+t.g+'">';cur=t.g}html+='<option value="'+i+'">'+(i+1)+'. '+t.t+'</option>'});
+  sel.innerHTML=html+'</optgroup>';
+  function load(i){const t=TOPICS[i];if(!t)return;Object.assign(S,{title:t.t,sub:t.st,vlabel:t.vl,src:t.src});S.rows=t.rows.map(r=>row(r[0],r[1],r[2]));imgs.clear();$('cap').value=t.cap;sel.value=String(i);sync()}
+  sel.onchange=e=>{if(e.target.value!=='')load(+e.target.value)};
+  const step=d=>{let i=sel.value===''?(d>0?-1:TOPICS.length):+sel.value;i=(i+d+TOPICS.length)%TOPICS.length;load(i)};
+  $('tprev').onclick=()=>step(-1);$('tnext').onclick=()=>step(1);
+  $('cpy').onclick=async()=>{const c=$('cap'),m=$('capmsg');try{await navigator.clipboard.writeText(c.value);m.textContent='Caption copied.'}catch(e){c.select();try{document.execCommand('copy');m.textContent='Caption copied.'}catch(_){m.textContent='Select the text and copy it manually.'}}};
+})();
+$('dl').onclick=async()=>{
+  const m=$('msg'),k=+$('scale').value;m.textContent='Rendering…';
+  try{
+    const off=document.createElement('canvas');draw(off,k);
+    const blob=await new Promise((res,rej)=>off.toBlob(b=>b?res(b):rej(new Error('Canvas too large for this device — try 4K or Standard')),'image/png'));
+    const name=(S.title||'infographic').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+(W*k)+'x'+(H*k)+'.png';
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);m.textContent='Saved '+(W*k)+'×'+(H*k)+' PNG.';
+  }catch(e){m.textContent=e&&e.code==='declined'?'Download cancelled.':'Could not save: '+(e.message||e)}
+};
+const go=()=>{sync()};
+go();(document.fonts&&document.fonts.load?Promise.all(['800 40px "Inter Tight"','500 20px "Inter Tight"','italic 400 20px "Inter Tight"'].map(f=>document.fonts.load(f))).then(render,render):0);
+</script></body></html>
